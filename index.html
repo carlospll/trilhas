@@ -139,7 +139,10 @@
 <body>
 <header>
   <h1>🚜 Trilhas UTV</h1>
-  <div id="status">Parado</div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button id="btnInstalar" style="display:none">📲 Instalar app</button>
+    <div id="status">Parado</div>
+  </div>
 </header>
 <div id="mapawrap">
   <div id="mapa"></div>
@@ -842,6 +845,24 @@ if (typeof L === 'undefined') {
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   try { navigator.serviceWorker.register('sw.js'); } catch {}
 }
+
+/* botão 📲 instalar como app — aparece quando o Chrome liberar a instalação */
+let evInstalar = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); evInstalar = e;
+  const b = document.getElementById('btnInstalar');
+  if (b) b.style.display = '';
+});
+window.addEventListener('appinstalled', () => {
+  const b = document.getElementById('btnInstalar');
+  if (b) b.style.display = 'none';
+});
+document.getElementById('btnInstalar')?.addEventListener('click', async () => {
+  if (!evInstalar) return;
+  evInstalar.prompt();
+  await evInstalar.userChoice;
+  evInstalar = null;
+});
 
 /* gancho de verificação (uso pessoal) */
 window.__dbg = () => ({
