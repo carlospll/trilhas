@@ -388,8 +388,8 @@ async function baixarAreaOffline() {
   baixandoOffline = true; cancelarOffline = false;
   $('#btnBaixarOffline').disabled = true;
   $('#statusOffline').textContent = `${tiles.length} tiles…`;
-  let ok = 0, i = 0;
-  const LOTE = 6;
+  let ok = 0, bytes = 0, i = 0;
+  const LOTE = 12; // 12 em paralelo = mais rápido
   for (; i < tiles.length; i += LOTE) {
     if (cancelarOffline) break;
     const lote = tiles.slice(i, i + LOTE);
@@ -397,18 +397,25 @@ async function baixarAreaOffline() {
       const url = urlDoTileAtual(t);
       if (await tileGet(url)) { ok++; return; }          // já tem no aparelho
       try {
-        const r = await fetch(url);
-        if (r.ok) { await tilePut(url, await r.blob()); ok++; }
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 12000); // 1 tile lento não trava tudo
+        const r = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(to);
+        if (r.ok) {
+          const b = await r.blob();
+          bytes += b.size;
+          await tilePut(url, b); ok++;
+        }
       } catch {}
     }));
     const feito = Math.min(i + LOTE, tiles.length);
     $('#progBar').style.width = Math.round(feito / tiles.length * 100) + '%';
-    $('#statusOffline').textContent = `${feito}/${tiles.length} tiles`;
+    $('#statusOffline').textContent = `${feito}/${tiles.length} tiles • ${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`;
   }
   const total = await contaTiles();
   $('#statusOffline').textContent = cancelarOffline
     ? `Cancelado — ${total} tiles no aparelho`
-    : `✅ Pronto: ${ok} tiles baixados — ${total} no aparelho. Mapa funciona sem sinal nesta área.`;
+    : `✅ Pronto: ${ok} tiles • ${(bytes / 1048576).toFixed(1).replace('.', ',')} MB — ${total} no aparelho. Mapa funciona sem sinal nesta área.`;
   baixandoOffline = false;
   $('#btnBaixarOffline').disabled = false;
 }
