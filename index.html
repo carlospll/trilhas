@@ -113,7 +113,15 @@
     background: #1f6b2e; border: none; color: #fff;
   }
   #btnGravar.rec { background: #b3261e; }
-  #btnTeste.ligado { background: #8a6d00; border-color: #8a6d00; color: #fff; }
+  #btnTeste.ligado, #btnEscuro.ligado { background: #1f4d8f; border-color: #1f6bb3; color: #fff; }
+  /* modo escurecido: esconde o mapa ao gravar (grava igual) */
+  #escurecer {
+    position: absolute; inset: 0; z-index: 999;
+    background: #000; opacity: .97; display: none;
+    align-items: center; justify-content: center;
+  }
+  #escurecer.aberto { display: flex; }
+  #escurecer .hint { color: #555; font-size: .95rem; text-align: center; padding: 0 20px; }
   #btnBloq { border-color: #e53935; color: #ff8a80; font-weight: 700; }
   .mini { font-size: .85rem; padding: 10px 8px; }
   #historico { max-height: 34vh; overflow-y: auto; display: none; }
@@ -154,6 +162,7 @@
       <select id="selAlvo"></select>
     </div>
   </div>
+  <div id="escurecer"><div class="hint">🌙 gravando • toque para ver o mapa<br><small>gravação e bússola seguem ativas</small></div></div>
   <button id="btnCamada" class="camada" title="Trocar satélite/mapa">🛰</button>
   <button id="btnOffline" class="camada" style="top: 56px;" title="Baixar mapa da área p/ usar sem sinal">📥</button>
   <div id="motivoPopup">
@@ -195,6 +204,7 @@
     <button id="btnBloq" class="mini" title="Marcar bloqueio aqui">⛔</button>
     <button id="btnDestino" class="mini" title="Salvar destino aqui">📍+</button>
     <button id="btnCentro" class="mini" title="Centralizar no meu ponto">🧭</button>
+    <button id="btnEscuro" class="mini" title="Escurecer tela ao gravar (grava igual)">🌙</button>
     <button id="btnTeste" class="mini">Modo teste</button>
     <button id="btnHist" class="mini">Hist</button>
   </div>
@@ -657,6 +667,7 @@ function iniciar() {
   aplicarAlvo($('#selAlvo').value);
   if (modoTeste) { iniciarSimulador(); setStatus('Gravando • TESTE (simulado)', 'teste'); }
   else { iniciarGPS(); setStatus('Gravando • procurando GPS…', 'rec'); }
+  if (modoEscuro) escurecer(true);
   atualizarBussola();
   tickTimer = setInterval(() => { atualizarStats(); atualizarBussola(); }, 1000);
 }
@@ -670,6 +681,7 @@ function parar() {
   $('#btnGravar').textContent = '▶ Iniciar'; $('#btnGravar').classList.remove('rec');
   setStatus('Parado');
   $('#bussola').classList.remove('aberta');
+  escurecer(false); clearTimeout(dimTimer);
   alvo = null; heading = null;
   if (linhaAlvo) { mapa.removeLayer(linhaAlvo); linhaAlvo = null; }
   if (marcadorAlvo) { mapa.removeLayer(marcadorAlvo); marcadorAlvo = null; }
@@ -848,6 +860,24 @@ if (typeof L === 'undefined') {
   });
 }
 
+/* modo escurecido (🌙): esconde o mapa ao gravar — bússola, stats e botões seguem visíveis.
+   1 toque reacende; 25 s sem toque escurece de novo. Gravação NUNCA para. */
+let modoEscuro = false, dimTimer = null;
+function escurecer(v) { $('#escurecer').classList.toggle('aberto', v); }
+function tocarTela() {
+  if (!modoEscuro || !gravando) return;
+  escurecer(false);
+  clearTimeout(dimTimer);
+  dimTimer = setTimeout(() => escurecer(true), 25000);
+}
+document.addEventListener('touchstart', tocarTela, { passive: true });
+document.addEventListener('mousedown', tocarTela);
+$('#btnEscuro').addEventListener('click', () => {
+  modoEscuro = !modoEscuro;
+  $('#btnEscuro').classList.toggle('ligado', modoEscuro);
+  escurecer(modoEscuro && gravando);
+});
+
 /* PWA: instala no celular (manifest) e abre offline (service worker) — só em http/https */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   try { navigator.serviceWorker.register('sw.js'); } catch {}
@@ -882,6 +912,7 @@ window.__dbg = () => ({
   bloqueios: carregarBloqueios().map(b => `${b.motivo}@${b.lat.toFixed(5)},${b.lng.toFixed(5)}`),
   bloqueiosNoMapa: camadasBloqueios.size,
   baixandoOffline,
+  escurecido: $('#escurecer').classList.contains('aberto'),
   historico: carregarTrilhas().map(t => `${t.nome}|${t.pts.length}pts|${t.d}m`)
 });
 window.__contaTiles = contaTiles;
