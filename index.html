@@ -621,11 +621,11 @@ function iniciarGPS() {
   }, err => {
     falhaGPS(err.code === 1
       ? 'Permissão de localização negada — libere no navegador ou use o Modo teste'
-      : 'Sem sinal de GPS — use o Modo teste');
+      : 'Sem sinal de GPS — em ambiente fechado é normal. Ao ar livre espere até 3 min.');
   }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
 }
 function falhaGPS(msg) {
-  setStatus('GPS indisponível', 'teste');
+  setStatus('Aguardando GPS…', 'teste');
   $('#avisoGPS').textContent = msg;
   $('#avisoGPS').style.display = 'block';
 }
