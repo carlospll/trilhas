@@ -448,7 +448,8 @@ function iniciarMapa() {
   });
   camadaSat.addTo(mapa); // satélite é o padrão — nas dunas o mapa de ruas não serve
   linhaViva = L.polyline([], { color: '#ff4d4d', weight: 5 }).addTo(mapa);
-  marcador = L.circleMarker(CENTRO_TESTE, { radius: 7, color: '#fff', fillColor: '#ff4d4d', fillOpacity: 1 }).addTo(mapa);
+  /* marcador criado INVISÍVEL — só entra no mapa com posição real (GPS/Wi-Fi), nunca numa posição falsa */
+  marcador = L.circleMarker(CENTRO_TESTE, { radius: 7, color: '#fff', fillColor: '#ff4d4d', fillOpacity: 1 });
 }
 function desenharSalvas() {
   camadasSalvas.forEach(c => mapa.removeLayer(c)); camadasSalvas.clear();
@@ -610,6 +611,7 @@ function adicionarPonto(lat, lng) {
   if (trilhaAtual.pts.length === 1) montarSeletor($('#selAlvo').value); // 1º ponto: opcao "inicio desta trilha" passa a existir
   ultimoPonto = [lat, lng, agora];
   linhaViva.setLatLngs(trilhaAtual.pts.map(p => [p[0], p[1]]));
+  if (!mapa.hasLayer(marcador)) marcador.addTo(mapa); // 1ª posição real: mostra o ponto
   marcador.setLatLng([lat, lng]);
   if (alvo) desenharAlvo();
   atualizarBussola();
