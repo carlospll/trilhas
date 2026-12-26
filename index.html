@@ -631,8 +631,8 @@ function iniciarGPS() {
   }, err => {
     falhaGPS(err.code === 1
       ? 'Permissão de localização negada — libere no navegador ou use o Modo teste'
-      : 'Sem sinal de GPS — em ambiente fechado é normal. Ao ar livre espere até 3 min.');
-  }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+      : `Sem sinal de GPS (código ${err.code}) — em ambiente fechado é normal. Ao ar livre espere até 3 min.`);
+  }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 60000 });
 }
 function falhaGPS(msg) {
   setStatus('Aguardando GPS…', 'teste');
